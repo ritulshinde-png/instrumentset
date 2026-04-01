@@ -1,14 +1,10 @@
-# i-harmonium
+# i-harmonium & Web Audio Drumset
 
-A web-based harmonium that uses your laptop's lid angle to control the bellows (air pressure). Press keys and push your laptop lid down to play!
+A web-based musical instrument suite that utilizes your laptop's physical lid angle to control hardware-level audio modulation! Press keys to play and push your laptop lid down to alter the pitch of the sounds dynamically.
 
-## How It Works
-
-- **Keys**: Press keyboard keys (A, W, S, E, D, F, T, G, Y, H, U, J, K) to play notes
-- **Bellows**: Close your laptop lid (push down) to pump air and produce sound
-- **Lid Angle Sensor**: Python backend reads your laptop's lid angle in real-time
-- **WebSocket Connection**: Sends lid angle data to the HTML interface
-- **Sound Generation**: Web Audio API creates harmonium-like tones
+This project contains two distinct instruments:
+1. **i-Harmonium**: A traditional Indian harmonium simulation (uses lid angle like air bellows).
+2. **Web Audio Drumkit**: A fully synthesized, 808-style drum machine with a built-in mix panel (uses lid angle as a global pitch envelope/wah effect).
 
 ## Requirements
 
@@ -31,92 +27,43 @@ A web-based harmonium that uses your laptop's lid angle to control the bellows (
    pip install websockets pybooklid
    ```
 
-## Running the Harmonium
+## Running the Instruments
 
-### Step 1: Start the Backend
+Each instrument uses its own dedicated Python WebSocket server (bridge) to read the laptop lid in real-time. 
 
-First, run the Python WebSocket server that reads your laptop's lid angle:
+### 🎹 1. Playing the i-Harmonium
 
-```bash
-python harmonium.py
-```
+1. Start the harmonium backend (Port 8765):
+   ```bash
+   python harmonium.py
+   ```
+2. Open `harmonium.html` in your web browser. Click the screen to activate audio.
+3. Hold the white/black piano keys shown on screen and slowly close your lid to push air into the simulated bellows!
 
-You should see:
-```
-Bridge active! Waiting for your web app on port 8765...
-```
+### 🥁 2. Playing the Drum Machine
 
-### Step 2: Open the HTML File
-
-Open `harmonium.html` in your web browser:
-
-```bash
-open harmonium.html
-```
-
-Or simply double-click the `harmonium.html` file.
-
-### Step 3: Activate Audio
-
-- Click anywhere on the page once to activate audio (browser security requirement)
-- You should see "Audio Active - Ready to play"
-
-### Step 4: Play!
-
-1. **Press and hold** any of these keys: A, W, S, E, D, F, T, G, Y, H, U, J, K
-2. **Push your laptop lid down** (close it partially) to pump air
-3. The bellows meter will fill up as you close the lid
-4. Sound will play based on how much air is in the bellows!
-
-## Key Mapping
-
-```
-White Keys (Natural Notes):
-A = C
-S = D
-D = E
-F = F
-G = G
-H = A
-J = B
-K = C (octave)
-
-Black Keys (Sharps):
-W = C#
-E = D#
-T = F#
-Y = G#
-U = A#
-```
+1. Start the drumset backend (Port 8766):
+   ```bash
+   python drums.py
+   ```
+2. Open `drums.html` in your web browser. Click the screen to activate audio.
+3. You'll see a visual array of acoustic drums and an 8-channel mixer. Use your keyboard (`Z, X, R, W, E, A, S, D`) to trigger hits.
+4. Try closing the laptop lid while hitting the drums—the angle of the lid is mapped directly to a global pitch modulation envelope, allowing you to manually sweep the drums' frequencies!
 
 ## Tips
 
-- The harder/faster you close the lid, the more air you pump
-- Air slowly leaks out, just like a real harmonium
-- Hold multiple keys simultaneously for chords
-- The lid angle is displayed at the top of the interface
+- Both interfaces support multiple browser clients connected simultaneously.
+- Use the **Kit Mixer** on the left side of the drum interface to individually adjust the gain of the Kick, Snare, Toms, and Cymbals.
+- A built-in Dynamics Compressor protects the drum audio engine from digital clipping when you play multiple loud drums simultaneously.
 
 ## Troubleshooting
 
 **No sound?**
-- Make sure you clicked on the page to activate audio
-- Check that your system volume is up
-- Verify the Python backend is running
+- Make sure you clicked on the page once to activate audio.
 
 **WebSocket connection failed?**
-- Ensure `harmonium.py` is running first
-- Check that port 8765 is not in use by another application
-- Look for "Web App connected!" message in the Python terminal
-
-**Lid angle not changing?**
-- Verify `pybooklid` is properly installed
-- Check that your MacBook's lid sensor is working
-- Try closing and opening the lid to see if values change
-
-## Stopping
-
-- **Backend**: Press `Ctrl+C` in the terminal running `harmonium.py`
-- **Frontend**: Simply close the browser tab
+- Always ensure you start the `.py` script (e.g. `python drums.py`) before relying on sensor data.
+- If you crashed a script, the lid sensor might remain locked. Run `lsof -ti:8765 | xargs kill -9` (or `8766`) to clear the ghost instances.
 
 ## License
 

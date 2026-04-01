@@ -273,7 +273,7 @@
         let pitchMod = 1.0;
 
         // Connect to Python Bridge
-        const socket = new WebSocket('ws://localhost:8765');
+        const socket = new WebSocket('ws://localhost:8766');
         socket.onmessage = (event) => {
             const data = JSON.parse(event.data);
             lidAngle = data.angle;
