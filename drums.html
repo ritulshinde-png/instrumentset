@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Web Audio Drumset</title>
+    <style>
+        body {
+            background: #111;
+            color: #eee;
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            text-align: center;
+            padding: 20px;
+            user-select: none;
+        }
+
+        h1 {
+            margin-bottom: 5px;
+            color: #fff;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        #instructions {
+            color: #888;
+            margin-bottom: 20px;
+            font-size: 0.9em;
+        }
+
+        .layout-container {
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            gap: 40px;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .mixer-panel {
+            background: #222;
+            padding: 20px;
+            border-radius: 15px;
+            border: 1px solid #333;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            width: 250px;
+            flex-shrink: 0;
+            text-align: left;
+        }
+
+        .mixer-panel h2 {
+            margin-top: 0;
+            font-size: 16px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #d4a373;
+            border-bottom: 1px solid #444;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+
+        .mixer-track {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .mixer-track img {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            mix-blend-mode: screen;
+            margin-right: 8px;
+            background: #000;
+        }
+
+        .mixer-track label {
+            font-size: 13px;
+            font-weight: bold;
+            color: #ccc;
+            width: 70px;
+        }
+
+        .mixer-track input[type="range"] {
+            flex-grow: 1;
+            cursor: pointer;
+            accent-color: #d4a373;
+        }
+
+        .drum-stage {
+            position: relative;
+            width: 800px;
+            height: 550px;
+            background: radial-gradient(circle at center, #2a2a2a 0%, #111 70%);
+            border-radius: 20px;
+            box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.8), 0 10px 30px rgba(0, 0, 0, 0.5);
+            border: 2px solid #333;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .drum-img-container {
+            position: absolute;
+            cursor: pointer;
+            transition: transform 0.05s, filter 0.05s;
+            user-select: none;
+        }
+
+        .drum-img-container img {
+            width: 100%;
+            height: auto;
+            display: block;
+            mix-blend-mode: screen;
+            border-radius: 50%;
+        }
+
+        .drum-img-container.active {
+            transform: scale(0.92);
+            filter: brightness(1.4) contrast(1.1);
+        }
+
+        .drum-label {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.75);
+            color: #fff;
+            padding: 5px 8px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 13px;
+            pointer-events: none;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        #pad-z {
+            bottom: 40px;
+            left: 300px;
+            width: 220px;
+            z-index: 10;
+        }
+
+        /* Kick */
+        #pad-x {
+            bottom: 180px;
+            left: 160px;
+            width: 160px;
+            z-index: 15;
+        }
+
+        /* Snare */
+        #pad-d {
+            bottom: 80px;
+            left: 520px;
+            width: 190px;
+            z-index: 12;
+        }
+
+        /* Low Tom */
+        #pad-a {
+            top: 150px;
+            left: 290px;
+            width: 140px;
+            z-index: 5;
+        }
+
+        /* High Tom */
+        #pad-s {
+            top: 140px;
+            left: 420px;
+            width: 160px;
+            z-index: 6;
+        }
+
+        /* Mid Tom */
+        #pad-w {
+            top: 40px;
+            left: 80px;
+            width: 190px;
+            z-index: 8;
+        }
+
+        /* Crash */
+        #pad-e {
+            top: 30px;
+            left: 540px;
+            width: 210px;
+            z-index: 7;
+        }
+
+        /* Ride */
+        #pad-r {
+            top: 220px;
+            left: 30px;
+            width: 160px;
+            z-index: 20;
+        }
+
+        /* Hi-Hat */
+    </style>
+</head>
+
+<body>
+    <h1>Web Audio Drumset</h1>
+    <div id="instructions">
+        Click a pad or press the corresponding key to play.<br>
+        <strong id="angle-display" style="color: #d4a373; margin-top: 10px; display: inline-block;">Lid Angle: 90.0° |
+            Pitch: 1.00x</strong>
+    </div>
+
+    <div class="layout-container">
+        <!-- Mixer Panel -->
+        <div class="mixer-panel">
+            <h2>🥁 Kit Mixer</h2>
+            <div class="mixer-track"><img src="assets/crash.png"><label>Crash</label><input type="range" id="vol-w"
+                    min="0" max="100" value="50"></div>
+            <div class="mixer-track"><img src="assets/ride.png"><label>Ride</label><input type="range" id="vol-e"
+                    min="0" max="100" value="50"></div>
+            <div class="mixer-track"><img src="assets/hihat.png"><label>Hi-Hat</label><input type="range" id="vol-r"
+                    min="0" max="100" value="50"></div>
+            <div class="mixer-track"><img src="assets/hightom.png"><label>High Tom</label><input type="range" id="vol-a"
+                    min="0" max="100" value="50"></div>
+            <div class="mixer-track"><img src="assets/midtom.png"><label>Mid Tom</label><input type="range" id="vol-s"
+                    min="0" max="100" value="50"></div>
+            <div class="mixer-track"><img src="assets/lowtom.png"><label>Low Tom</label><input type="range" id="vol-d"
+                    min="0" max="100" value="50"></div>
+            <div class="mixer-track"><img src="assets/snare.png"><label>Snare</label><input type="range" id="vol-x"
+                    min="0" max="100" value="50"></div>
+            <div class="mixer-track"><img src="assets/kick.png"><label>Kick</label><input type="range" id="vol-z"
+                    min="0" max="100" value="50"></div>
+        </div>
+
+        <div class="drum-stage">
+            <div class="drum-img-container" id="pad-w"><img src="assets/crash.png" />
+                <div class="drum-label">W<br><small>Crash</small></div>
+            </div>
+            <div class="drum-img-container" id="pad-e"><img src="assets/ride.png" />
+                <div class="drum-label">E<br><small>Ride</small></div>
+            </div>
+            <div class="drum-img-container" id="pad-r"><img src="assets/hihat.png" />
+                <div class="drum-label">R<br><small>Hi-Hat</small></div>
+            </div>
+
+            <div class="drum-img-container" id="pad-a"><img src="assets/hightom.png" />
+                <div class="drum-label">A<br><small>High Tom</small></div>
+            </div>
+            <div class="drum-img-container" id="pad-s"><img src="assets/midtom.png" />
+                <div class="drum-label">S<br><small>Mid Tom</small></div>
+            </div>
+            <div class="drum-img-container" id="pad-d"><img src="assets/lowtom.png" />
+                <div class="drum-label">D<br><small>Low Tom</small></div>
+            </div>
+
+            <div class="drum-img-container" id="pad-x"><img src="assets/snare.png" />
+                <div class="drum-label">X<br><small>Snare</small></div>
+            </div>
+            <div class="drum-img-container" id="pad-z"><img src="assets/kick.png" />
+                <div class="drum-label">Z<br><small>Kick</small></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let audioCtx;
+        let noiseBuffer;
+
+        let masterGain;
+        let compressor;
+
+        let lidAngle = 90;
+        let pitchMod = 1.0;
+
+        // Connect to Python Bridge
+        const socket = new WebSocket('ws://localhost:8765');
+        socket.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            lidAngle = data.angle;
+            pitchMod = Math.max(0.1, lidAngle / 90);
+            const display = document.getElementById('angle-display');
+            if (display) {
+                display.innerText = `Lid Angle: ${lidAngle.toFixed(1)}° | Pitch: ${pitchMod.toFixed(2)}x`;
+            }
+        };
+
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+            // Setup Master Bus
+            masterGain = audioCtx.createGain();
+            masterGain.gain.value = 0.8;
+
+            compressor = audioCtx.createDynamicsCompressor();
+            compressor.threshold.value = -12;
+            compressor.knee.value = 10;
+            compressor.ratio.value = 10;
+            compressor.attack.value = 0.005;
+            compressor.release.value = 0.1;
+
+            masterGain.connect(compressor);
+            compressor.connect(audioCtx.destination);
+
+            // Create white noise buffer for snares and cymbals
+            const bufferSize = audioCtx.sampleRate * 2;
+            noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const output = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                output[i] = Math.random() * 2 - 1;
+            }
+        }
+
+        // Retrieve volume multiplier (0.0 to 2.0 based on 0-100 slider)
+        function getVol(key) {
+            const slider = document.getElementById(`vol-${key}`);
+            if (slider) {
+                return parseInt(slider.value) / 50.0;
+            }
+            return 1.0;
+        }
+
+        // --- Drum Synthesis Functions ---
+
+        function playKick(time, vol) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.connect(gain);
+            gain.connect(masterGain);
+
+            osc.frequency.setValueAtTime(100 * pitchMod, time);
+            osc.frequency.exponentialRampToValueAtTime(30 * pitchMod, time + 0.08);
+            osc.frequency.exponentialRampToValueAtTime(20 * pitchMod, time + 0.9);
+
+            gain.gain.setValueAtTime(0.01, time);
+            gain.gain.linearRampToValueAtTime(3.0 * vol, time + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.9);
+
+            osc.start(time);
+            osc.stop(time + 0.9);
+
+            const clickOsc = audioCtx.createOscillator();
+            const clickGain = audioCtx.createGain();
+            clickOsc.type = 'triangle';
+            clickOsc.connect(clickGain);
+            clickGain.connect(masterGain);
+
+            clickOsc.frequency.setValueAtTime(600 * pitchMod, time);
+            clickOsc.frequency.exponentialRampToValueAtTime(50 * pitchMod, time + 0.02);
+
+            clickGain.gain.setValueAtTime(0.4 * vol, time);
+            clickGain.gain.exponentialRampToValueAtTime(0.01, time + 0.02);
+
+            clickOsc.start(time);
+            clickOsc.stop(time + 0.02);
+        }
+
+        function playSnare(time, vol) {
+            const osc = audioCtx.createOscillator();
+            const oscGain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.connect(oscGain);
+            oscGain.connect(masterGain);
+
+            osc.frequency.setValueAtTime(140 * pitchMod, time);
+            oscGain.gain.setValueAtTime(1.2 * vol, time);
+            oscGain.gain.exponentialRampToValueAtTime(0.01, time + 0.2);
+            osc.start(time);
+            osc.stop(time + 0.2);
+
+            const noiseSource = audioCtx.createBufferSource();
+            noiseSource.buffer = noiseBuffer;
+            const noiseFilter = audioCtx.createBiquadFilter();
+            noiseFilter.type = 'highpass';
+            noiseFilter.frequency.value = 400 * pitchMod;
+
+            const noiseGain = audioCtx.createGain();
+            noiseSource.connect(noiseFilter);
+            noiseFilter.connect(noiseGain);
+            noiseGain.connect(masterGain);
+
+            noiseGain.gain.setValueAtTime(1.0 * vol, time);
+            noiseGain.gain.exponentialRampToValueAtTime(0.01, time + 0.25);
+            noiseSource.start(time);
+            noiseSource.stop(time + 0.25);
+        }
+
+        function playHiHat(time, vol) {
+            const noiseSource = audioCtx.createBufferSource();
+            noiseSource.buffer = noiseBuffer;
+
+            const bandpass = audioCtx.createBiquadFilter();
+            bandpass.type = 'bandpass';
+            bandpass.frequency.value = 10000 * pitchMod;
+
+            const highpass = audioCtx.createBiquadFilter();
+            highpass.type = 'highpass';
+            highpass.frequency.value = 7000 * pitchMod;
+
+            const gain = audioCtx.createGain();
+
+            noiseSource.connect(bandpass);
+            bandpass.connect(highpass);
+            highpass.connect(gain);
+            gain.connect(masterGain);
+
+            gain.gain.setValueAtTime(0.6 * vol, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.15);
+
+            noiseSource.start(time);
+            noiseSource.stop(time + 0.15);
+        }
+
+        function playCrash(time, vol) {
+            const noiseSource = audioCtx.createBufferSource();
+            noiseSource.buffer = noiseBuffer;
+
+            const bandpass = audioCtx.createBiquadFilter();
+            bandpass.type = 'bandpass';
+            bandpass.frequency.value = 8000 * pitchMod;
+
+            const highpass = audioCtx.createBiquadFilter();
+            highpass.type = 'highpass';
+            highpass.frequency.value = 3500 * pitchMod;
+
+            const gain = audioCtx.createGain();
+
+            noiseSource.connect(bandpass);
+            bandpass.connect(highpass);
+            highpass.connect(gain);
+            gain.connect(masterGain);
+
+            gain.gain.setValueAtTime(0.8 * vol, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 1.2);
+
+            noiseSource.start(time);
+            noiseSource.stop(time + 1.2);
+        }
+
+        function playRide(time, vol) {
+            const noiseSource = audioCtx.createBufferSource();
+            noiseSource.buffer = noiseBuffer;
+
+            const bandpass = audioCtx.createBiquadFilter();
+            bandpass.type = 'bandpass';
+            bandpass.frequency.value = 10000 * pitchMod;
+
+            const highpass = audioCtx.createBiquadFilter();
+            highpass.type = 'highpass';
+            highpass.frequency.value = 6000 * pitchMod;
+
+            const gain = audioCtx.createGain();
+
+            noiseSource.connect(bandpass);
+            bandpass.connect(highpass);
+            highpass.connect(gain);
+            gain.connect(masterGain);
+
+            gain.gain.setValueAtTime(0.5 * vol, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.8);
+
+            noiseSource.start(time);
+            noiseSource.stop(time + 0.8);
+        }
+
+        function playTom(time, freq, vol) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.connect(gain);
+            gain.connect(masterGain);
+
+            osc.frequency.setValueAtTime(freq * 2 * pitchMod, time);
+            osc.frequency.exponentialRampToValueAtTime(freq * pitchMod, time + 0.05);
+            osc.frequency.exponentialRampToValueAtTime((freq * 0.8) * pitchMod, time + 0.6);
+
+            gain.gain.setValueAtTime(0.01, time);
+            gain.gain.linearRampToValueAtTime(1.2 * vol, time + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.6);
+
+            osc.start(time);
+            osc.stop(time + 0.6);
+
+            const noiseSource = audioCtx.createBufferSource();
+            noiseSource.buffer = noiseBuffer;
+            const noiseFilter = audioCtx.createBiquadFilter();
+            noiseFilter.type = 'bandpass';
+            noiseFilter.frequency.value = 1000 * pitchMod;
+
+            const noiseGain = audioCtx.createGain();
+            noiseSource.connect(noiseFilter);
+            noiseFilter.connect(noiseGain);
+            noiseGain.connect(masterGain);
+
+            noiseGain.gain.setValueAtTime(0.5 * vol, time);
+            noiseGain.gain.exponentialRampToValueAtTime(0.01, time + 0.05);
+
+            noiseSource.start(time);
+            noiseSource.stop(time + 0.05);
+        }
+        function playHighTom(time, vol) { playTom(time, 150, vol); }
+        function playMidTom(time, vol) { playTom(time, 115, vol); }
+        function playLowTom(time, vol) { playTom(time, 85, vol); }
+
+        // --- Mapping and Interaction ---
+
+        const drumMap = {
+            'z': playKick,
+            'x': playSnare,
+            'r': playHiHat,
+            'w': playCrash,
+            'e': playRide,
+            'a': playHighTom,
+            's': playMidTom,
+            'd': playLowTom
+        };
+
+        function triggerDrum(key) {
+            initAudio();
+            if (drumMap[key]) {
+                const vol = getVol(key);
+                drumMap[key](audioCtx.currentTime, vol);
+
+                const pad = document.getElementById(`pad-${key}`);
+                if (pad) {
+                    pad.classList.add('active');
+                    setTimeout(() => pad.classList.remove('active'), 100);
+                }
+            }
+        }
+
+        // Keyboard events
+        window.addEventListener('keydown', (e) => {
+            if (e.repeat) return;
+            triggerDrum(e.key.toLowerCase());
+        });
+
+        // Mouse events (Stage clicks)
+        document.querySelectorAll('.drum-img-container').forEach(pad => {
+            pad.addEventListener('mousedown', () => {
+                const key = pad.id.split('-')[1];
+                triggerDrum(key);
+            });
+        });
+    </script>
+</body>
+
+</html>
